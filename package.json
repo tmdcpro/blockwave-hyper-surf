@@ -1,0 +1,24 @@
+{
+  "name": "blockwave-hyper-surf",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A crypto market driven blocky surfing game. Surf the blockchain as The Liquidator.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": ["crypto", "surfing", "three.js", "voxel", "blockchain"],
+  "author": "tmdcpro",
+  "license": "MIT",
+  "dependencies": {
+    "@types/three": "^0.183.1",
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2",
+    "vite": "^8.0.2"
+  }
+}
