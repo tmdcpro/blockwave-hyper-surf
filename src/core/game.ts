@@ -152,21 +152,21 @@ export class Game {
         document.getElementById('click-to-start')!.classList.remove('hidden');
 
         this.gameState = GameState.WaitingToStart;
+        this.elapsedTime = 0;
 
         // Initialize HUD
         this.hud.init();
 
-        // Click to start (and lock pointer)
-        const startHandler = () => {
+        // Persistent click handler for start and resume.
+        // Uses the canvas element directly so pointer lock requests
+        // come from a user gesture on the correct element.
+        this.renderer.domElement.addEventListener('click', () => {
           if (this.gameState !== GameState.WaitingToStart) return;
           this.playerController.requestPointerLock();
           document.getElementById('click-to-start')!.classList.add('hidden');
           this.gameState = GameState.Playing;
-          this.elapsedTime = 0;
           this.hud.showCrosshair(true);
-          document.removeEventListener('click', startHandler);
-        };
-        document.addEventListener('click', startHandler);
+        });
 
       } catch (error) {
         const msg = error instanceof Error ? error.message : 'Unknown error';
