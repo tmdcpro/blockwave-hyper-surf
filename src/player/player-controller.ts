@@ -130,9 +130,9 @@ export class PlayerController {
     this.smoothPosition.copy(pos).add(this.cameraOffset);
     this.targetPosition.copy(this.smoothPosition);
     this.camera.position.copy(this.smoothPosition);
-    // Look forward (along +Z)
+    // Look forward (along +Z), slightly down to see terrain
     this.yaw = Math.PI;
-    this.pitch = -0.1;
+    this.pitch = 0.15;
   }
 
   /**

@@ -152,7 +152,8 @@ export function generateTerrain(
   }
 
   const totalLength = candles.length * segmentLength;
-  const spawnHeight = heightProfile.length > 0 ? heightProfile[0] + 5 : 10;
+  // Spawn at the channel floor level (surfaceHeight - floorDip) + small offset
+  const spawnHeight = heightProfile.length > 0 ? heightProfile[0] - 2 : 10;
 
   return {
     blocks,
