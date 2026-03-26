@@ -6,16 +6,19 @@ import { getTerrainHeight, getTerrainNormal } from '../terrain/terrain-generator
 
 /** Default physics config tuned for CS-like surf feel */
 export const DEFAULT_PHYSICS_CONFIG: SurfPhysicsConfig = {
-  gravity: 800,
+  gravity: 350,
   airAcceleration: 1000,
   airSpeedCap: 30,
-  groundAcceleration: 50,
+  groundAcceleration: 80,
   groundSpeedLimit: 320,
-  groundFriction: 6,
-  jumpImpulse: 300,
+  groundFriction: 2,
+  jumpImpulse: 200,
   maxVelocity: 3500,
-  minRampAngle: Math.PI / 4, // 45 degrees
+  minRampAngle: Math.PI / 6, // 30 degrees - detect ramps earlier
 };
+
+/** Minimum forward speed so player always progresses through terrain */
+const MIN_FORWARD_SPEED = 40;
 
 /** Input state from the player */
 export interface PlayerInput {
@@ -49,7 +52,7 @@ export interface PhysicsState {
 export function createPhysicsState(spawnPoint: THREE.Vector3): PhysicsState {
   return {
     position: spawnPoint.clone(),
-    velocity: new THREE.Vector3(0, 0, 50), // Initial forward velocity
+    velocity: new THREE.Vector3(0, 0, 80), // Initial forward velocity
     playerState: PlayerState.InAir,
     isOnGround: false,
     surfaceNormal: new THREE.Vector3(0, 1, 0),
@@ -165,15 +168,23 @@ export function physicsTick(
     }
   }
 
-  // Void death: respawn if fallen too far
+  // Void death: respawn if fallen too far below terrain
   if (state.position.y < -50) {
-    state.velocity.set(0, 0, 50);
-    state.position.y = terrainHeight + 10;
+    // Respawn above terrain at current Z
+    const respawnHeight = getTerrainHeight(heightMap, 0, state.position.z + 10, blockSize);
+    state.position.x = 0;
+    state.position.y = (respawnHeight > -50 ? respawnHeight : 10) + 10;
+    state.velocity.set(0, 0, 80);
   }
 
   // Keep player from going backwards
   if (state.position.z < 0) {
     state.position.z = 0;
+  }
+
+  // Ensure minimum forward speed so player always progresses
+  if (state.velocity.z < MIN_FORWARD_SPEED) {
+    state.velocity.z = MIN_FORWARD_SPEED;
   }
 
   // Update speed tracking

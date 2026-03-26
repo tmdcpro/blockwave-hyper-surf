@@ -93,11 +93,14 @@ export function generateTerrain(
       for (let dx = -halfWidth; dx <= halfWidth; dx++) {
         const x = dx * blockSize;
         
-        // Surface block
+        // Surface block: half-pipe / channel shape for surfing
+        // Center is LOW (floor), edges are HIGH (ramp walls)
         const distFromCenter = Math.abs(dx) / halfWidth;
-        // Ramp shape: edges are lower to create surfable V-shape
-        const rampOffset = distFromCenter * distFromCenter * 8;
-        const blockY = Math.max(0, surfaceHeight - rampOffset);
+        const wallHeight = 12; // How tall the ramp walls are
+        const floorDip = 4; // How much lower the center is than the base height
+        // Parabolic channel: low at center, high at edges
+        const rampOffset = distFromCenter * distFromCenter * wallHeight - floorDip * (1 - distFromCenter);
+        const blockY = Math.max(0, surfaceHeight + rampOffset);
 
         // Determine block color
         let color: THREE.Color;
@@ -251,10 +254,10 @@ function calculateBearishness(candles: NormalizedCandle[]): number[] {
   return result;
 }
 
-/** Generate a height map key for collision lookup */
+/** Generate a height map key for collision lookup (uses floor to match bilinear lookup) */
 function heightKey(x: number, z: number, blockSize: number): string {
-  const gx = Math.round(x / blockSize);
-  const gz = Math.round(z / blockSize);
+  const gx = Math.floor(x / blockSize + 0.5);
+  const gz = Math.floor(z / blockSize + 0.5);
   return `${gx},${gz}`;
 }
 
@@ -269,7 +272,7 @@ function lerpColor(a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
 
 /**
  * Get terrain height at a world position (for collision).
- * Returns the height of the nearest block surface.
+ * Uses bilinear interpolation between nearby grid cells for smooth collision.
  */
 export function getTerrainHeight(
   heightMap: Map<string, number>,
@@ -277,8 +280,34 @@ export function getTerrainHeight(
   worldZ: number,
   blockSize: number
 ): number {
-  const key = heightKey(worldX, worldZ, blockSize);
-  return heightMap.get(key) ?? -100;
+  const gx = worldX / blockSize;
+  const gz = worldZ / blockSize;
+  const x0 = Math.floor(gx);
+  const z0 = Math.floor(gz);
+  const fx = gx - x0;
+  const fz = gz - z0;
+
+  // Sample 4 corners
+  const h00 = heightMap.get(`${x0},${z0}`) ?? -100;
+  const h10 = heightMap.get(`${x0 + 1},${z0}`) ?? -100;
+  const h01 = heightMap.get(`${x0},${z0 + 1}`) ?? -100;
+  const h11 = heightMap.get(`${x0 + 1},${z0 + 1}`) ?? -100;
+
+  // If all corners are missing, no terrain here
+  if (h00 < -50 && h10 < -50 && h01 < -50 && h11 < -50) return -100;
+
+  // Replace missing corners with the average of valid ones
+  const valid = [h00, h10, h01, h11].filter(h => h > -50);
+  const avg = valid.reduce((a, b) => a + b, 0) / valid.length;
+  const s00 = h00 > -50 ? h00 : avg;
+  const s10 = h10 > -50 ? h10 : avg;
+  const s01 = h01 > -50 ? h01 : avg;
+  const s11 = h11 > -50 ? h11 : avg;
+
+  // Bilinear interpolation
+  const top = s00 * (1 - fx) + s10 * fx;
+  const bottom = s01 * (1 - fx) + s11 * fx;
+  return top * (1 - fz) + bottom * fz;
 }
 
 /**
